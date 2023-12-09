@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class PlayerCamera : MonoBehaviour
 {
-    public float SensX,SensY;
+    public PlayerData PD;
     public Transform orientation;
 
     float xRot,yRot;
@@ -17,12 +17,12 @@ public class PlayerCamera : MonoBehaviour
 
     private void Update()
     {
-        float mX = Input.GetAxisRaw("Mouse X") * Time.deltaTime * SensX;
-        float mY = Input.GetAxisRaw("Mouse Y") * Time.deltaTime * SensY;
+        float mX = Input.GetAxisRaw("Mouse X") * Time.deltaTime * PD.Sensitivity.x;
+        float mY = Input.GetAxisRaw("Mouse Y") * Time.deltaTime * PD.Sensitivity.y;
         
         yRot += mX;
         xRot -= mY;
-        xRot = Mathf.Clamp(xRot,-90f,90f);
+        xRot = Mathf.Clamp(xRot,PD.CameraLimit.x,PD.CameraLimit.y);
 
         transform.rotation = Quaternion.Euler(xRot,yRot,0);
         orientation.rotation = Quaternion.Euler(0,yRot,0);

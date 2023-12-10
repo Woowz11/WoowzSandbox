@@ -19,6 +19,7 @@ public class PlayerData : MonoBehaviour
 
     [Header("Other")]
     public int FPSLimit = 60;
+    public PlayerSteamData SteamData;
 
     [Header("Data")]
     public bool HasFloor;

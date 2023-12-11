@@ -1,70 +1,29 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerData : MonoBehaviour
 {
-    [Header("Movement")]
-    public float RunSpeed = 8;
-    public float WalkSpeed = 6;
-    public float CrawlSpeed = 2;
-    public bool Crawl = false;
+    private PlayerKeyboard PK;
+    private PlayerMovement PM;
 
-    public float JumpPower = 8;
+    [Header("Movement")]
+    public float SpeedWalk = 2;
+    public float SpeedRun = 6;
+
+    [Header("Animations")]
+    public float AnimationBlend = 8.9f;
 
     [Header("Camera")]
-    public Vector2 CameraLimit = new Vector2(-100, 100);
+    public Vector2 CameraLimit = new Vector2(-100, 90);
     public Vector2 Sensitivity = new Vector2(250, 250);
 
-    [Header("Other")]
-    public int FPSLimit = 60;
-    public PlayerSteamData SteamData;
-
     [Header("Data")]
-    public bool HasFloor;
-    public Dictionary<KeyCode, bool> Keyboard = new Dictionary<KeyCode, bool>();
+    public bool Running = false;
 
-    private void Awake()
+    private void Start()
     {
-        for (int i = 0; i < Enum.GetNames(typeof(KeyCode)).Length; i++)
-        {
-            Keyboard[(KeyCode)i] = false;
-        }
-
-    }
-    private void OnGUI()
-    {
-        if (Event.current.isKey)
-        {
-            if (Event.current.type == EventType.KeyDown)
-            {
-                KeyCode k = Event.current.keyCode;
-
-                if (Keyboard[k] == false)
-                {
-                    if (k == KeyCode.C)
-                    {
-                        Crawl = !Crawl;
-                    }
-
-                    if (k == KeyCode.Space)
-                    {
-                        if (Crawl)
-                        {
-                            Crawl = false;
-                        }
-                    }
-                }
-
-                Keyboard[k] = true;
-            }
-
-            if (Event.current.type == EventType.KeyUp)
-            {
-                Keyboard[Event.current.keyCode] = false;
-
-            }
-        }
+        PK = GetComponent<PlayerKeyboard>();
+        PM = GetComponent<PlayerMovement>();
     }
 }

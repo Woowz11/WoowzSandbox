@@ -4,150 +4,58 @@ using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
 {
-    public PlayerData PD;
-    public float AirMultiplier;
-    public float groundDrag;
-    public float PlayerHeight;
-    public float JumpCooldownTime;
-    public float MovementSpeed;
-    public float CrawlYScale;
-    float PlayerScaleY;
-    bool CanJump = true;
-    bool Crawl;
-    public LayerMask LayerMaskGround;
+    private Rigidbody rb;
+    private Animator anim;
+    public bool HasAnimator;
+    private PlayerData PD;
 
-    public float MaxSlopeAngle;
-    private RaycastHit SlopeHit;
-    private bool ExitingSlope;
+    private int xVelHash, yVelHash;
+    private Vector2 CurrentVelocity;
 
-    public Transform orientation;
+    public float xRot;
 
-    float hInput, vInput;
-    Vector3 moveDir;
-
-    Rigidbody rb;
 
     private void Start()
     {
+        PD = GetComponent<PlayerData>();
+        HasAnimator = TryGetComponent<Animator>(out anim);
         rb = GetComponent<Rigidbody>();
-        rb.freezeRotation = true;
-        PlayerScaleY = transform.localScale.y;
-    }
-    private void Update()
-    {
-        PD.HasFloor = Physics.Raycast(transform.position, Vector3.down, PlayerHeight * 0.5f + 0.2f, LayerMaskGround);
 
-        Inputs();
-        UpdateSpeed();
-
-        if (PD.HasFloor)
-        { rb.drag = groundDrag; }
-        else
-        { rb.drag = 0; }
-
-        if (Crawl != PD.Crawl)
-        {
-            Crawl = PD.Crawl;
-            if (Crawl)
-            {
-                transform.localScale = new Vector3(transform.localScale.x, transform.localScale.y * CrawlYScale, transform.localScale.z);
-                if(PD.HasFloor){rb.AddForce(Vector3.down * 5, ForceMode.Impulse); }
-            }
-            else
-            {
-                transform.localScale = new Vector3(transform.localScale.x, PlayerScaleY, transform.localScale.z);
-            }
-        }
+        xVelHash = Animator.StringToHash("X_Velocity");
+        yVelHash = Animator.StringToHash("Y_Velocity");
     }
 
-    private void FixedUpdate()
+    public void FixedUpdate()
     {
-        MovePlayer();
+        Moving();
     }
 
-    private void UpdateSpeed()
+    public float GetSpeed()
     {
-        float result = PD.WalkSpeed;
-        if (PD.Keyboard[KeyCode.LeftShift])
+        float result = PD.SpeedWalk;
+        if (PD.Running)
         {
-            result = PD.RunSpeed;
-        }
-        else if (PD.Keyboard[KeyCode.LeftControl])
-        {
-            result = PD.CrawlSpeed;
+            result = PD.SpeedRun;
         }
 
-        if (PD.Crawl)
-        {
-            result = PD.CrawlSpeed;
-        }
-
-        MovementSpeed = result;
-    }
-    private void Inputs()
-    {
-        hInput = Input.GetAxisRaw("Horizontal");
-        vInput = Input.GetAxisRaw("Vertical");
-
-        if (PD.Keyboard[KeyCode.Space] && CanJump && !PD.Crawl)
-        {
-            ExitingSlope = true;
-            Jump();
-            CanJump = false;
-            Invoke(nameof(JumpCooldown), JumpCooldownTime);
-        }
+        return result;
     }
 
-    private void JumpCooldown()
+    private void Moving()
     {
-        CanJump = true;
-        ExitingSlope = false;
-    }
+        if (!HasAnimator) { return; }
+        float xInput = Input.GetAxisRaw("Horizontal");
+        float yInput = Input.GetAxisRaw("Vertical");
+        float Speed = GetSpeed();
 
-    private void MovePlayer()
-    {
-        moveDir = orientation.forward * vInput + orientation.right * hInput;
+        CurrentVelocity.x = Mathf.Lerp(CurrentVelocity.x, Speed * xInput, PD.AnimationBlend * Time.fixedDeltaTime);
+        CurrentVelocity.y = Mathf.Lerp(CurrentVelocity.y, Speed * yInput, PD.AnimationBlend * Time.fixedDeltaTime);
 
-        if (FloorIsSlope() && !ExitingSlope)
-        {
-            rb.AddForce(GetSlopeMovingDirection() * MovementSpeed * 10, ForceMode.Force);
+        float xVelDiff = CurrentVelocity.x - rb.velocity.x; float zVelDiff = CurrentVelocity.y - rb.velocity.z;
 
-            if (rb.velocity.y > 0)
-            {
-                rb.AddForce(Vector3.down * 80f, ForceMode.Force);
-            }
-        }
-        if (PD.HasFloor)
-        {
-            rb.AddForce(moveDir.normalized * MovementSpeed * 10f, ForceMode.Force);
-        }
-        else
-        {
-            rb.AddForce(moveDir.normalized * MovementSpeed * 10f * AirMultiplier, ForceMode.Force);
-        }
-    }
+        rb.AddForce(transform.TransformVector(new Vector3(xVelDiff, 0, zVelDiff)), ForceMode.VelocityChange);
 
-    private void Jump()
-    {
-        if (PD.HasFloor && CanJump)
-        {
-            rb.velocity = new Vector3(rb.velocity.x, 0, rb.velocity.z);
-            rb.AddForce(transform.up * PD.JumpPower, ForceMode.Impulse);
-        }
-    }
-
-    private bool FloorIsSlope()
-    {
-        if (Physics.Raycast(transform.position, Vector3.down, out SlopeHit, PlayerHeight * 0.5f + 0.3f))
-        {
-            float angle = Vector3.Angle(Vector3.up, SlopeHit.normal);
-            return angle < MaxSlopeAngle && angle != 0;
-        }
-        return false;
-    }
-
-    private Vector3 GetSlopeMovingDirection()
-    {
-        return Vector3.ProjectOnPlane(moveDir, SlopeHit.normal).normalized;
+        anim.SetFloat(xVelHash, CurrentVelocity.x);
+        anim.SetFloat(yVelHash, CurrentVelocity.y);
     }
 }

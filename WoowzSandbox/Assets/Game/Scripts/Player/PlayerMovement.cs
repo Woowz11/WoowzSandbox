@@ -8,6 +8,8 @@ public class PlayerMovement : MonoBehaviour
     private Animator anim;
     public bool HasAnimator;
     private PlayerData PD;
+    public float MovingSpeed;
+    public float MovingAcceleration = 0.1f;
 
     private int xVelHash, yVelHash;
     private Vector2 CurrentVelocity;
@@ -30,22 +32,37 @@ public class PlayerMovement : MonoBehaviour
         Moving();
     }
 
+    public void Update()
+    {
+        Inputs();
+    }
+
     public float GetSpeed()
     {
-        float result = PD.SpeedWalk;
+        float result = 0;
+        if (PD.Moving)
+        {
+            result = PD.SpeedWalk;
+        }
         if (PD.Running)
         {
             result = PD.SpeedRun;
         }
 
-        return result;
+        MovingSpeed = Mathf.Clamp(MovingSpeed + MovingAcceleration, 0, result);
+        return MovingSpeed;
     }
 
+    private void Inputs()
+    {
+        PD.Running = (PD.PK.Inputs[KeyCode.LeftShift] && PD.Moving);
+    }
     private void Moving()
     {
         if (!HasAnimator) { return; }
         float xInput = Input.GetAxisRaw("Horizontal");
         float yInput = Input.GetAxisRaw("Vertical");
+        PD.Moving = (xInput != 0 || yInput != 0);
         float Speed = GetSpeed();
 
         CurrentVelocity.x = Mathf.Lerp(CurrentVelocity.x, Speed * xInput, PD.AnimationBlend * Time.fixedDeltaTime);

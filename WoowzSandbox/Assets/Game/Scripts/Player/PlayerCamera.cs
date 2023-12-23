@@ -9,6 +9,8 @@ public class PlayerCamera : MonoBehaviour
     private PlayerData PD;
     private PlayerMovement PM;
 
+    public Transform CameraPosition;
+
     public void LockCursor(bool lockcur = true)
     {
         Cursor.lockState = lockcur ? CursorLockMode.Locked : CursorLockMode.None;
@@ -19,6 +21,7 @@ public class PlayerCamera : MonoBehaviour
     {
         PD = GetComponent<PlayerData>();
         PM = GetComponent<PlayerMovement>();
+        CameraPosition = PD.Head.transform.Find("CameraPosition");
 
         LockCursor();
     }
@@ -32,13 +35,15 @@ public class PlayerCamera : MonoBehaviour
     {
         if (!PM.HasAnimator) { return; }
 
-        float mX = Input.GetAxisRaw("Mouse X") * Time.deltaTime * PD.Sensitivity.x;
-        float mY = Input.GetAxisRaw("Mouse Y") * Time.deltaTime * PD.Sensitivity.y;
+        float mX = Input.GetAxisRaw("Mouse X") * Time.smoothDeltaTime * PD.Sensitivity.x;
+        float mY = Input.GetAxisRaw("Mouse Y") * Time.smoothDeltaTime * PD.Sensitivity.y;
+        CameraRoot.position = CameraPosition.position;
+        CameraRoot.rotation = PD.Player.transform.rotation;
         Camera.position = CameraRoot.position;
 
         PM.xRot -= mY;
-        PM.xRot = Mathf.Clamp(PM.xRot, PD.CameraLimit.x,PD.CameraLimit.y);
-        Camera.localRotation = Quaternion.Euler(PM.xRot,0,0);
-        transform.Rotate(Vector3.up, mX); 
+        PM.xRot = Mathf.Clamp(PM.xRot, PD.CameraLimit.x, PD.CameraLimit.y);
+        Camera.localRotation = Quaternion.Euler(PM.xRot, 0, 0);
+        transform.GetComponent<Rigidbody>().MoveRotation(transform.GetComponent<Rigidbody>().rotation * Quaternion.Euler(0, mX, 0));
     }
 }
